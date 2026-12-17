@@ -280,6 +280,20 @@ else:
        code == 0 and os.path.exists(pdf) and open(pdf, "rb").read(5) == b"%PDF-"
        and (b"Bengali" in open(pdf, "rb").read() or b"FreeS" in open(pdf, "rb").read()
             or "WARNING: the page has Bengali text" in text), text[-300:])
+two = dict(sale, estate={"plots": [{"khatian": "1", "dag": "327", "area_decimals": "0.34"},
+                                   {"khatian": "1", "dag": "328", "area_decimals": "4.48"}]})
+code, text = run("farayez_sheet.py", jf("two.json", two), "--lang", "en", "--by-plot",
+                 "--xlsx", "--out", os.path.join(tmp, "two"))
+sh = open(os.path.join(tmp, "two.html"), encoding="utf-8").read() if code == 0 else ""
+ok("land shown dag by dag: a column per plot plus the total (2/13 of 0.34, 4.48 and 4.82)",
+   "Dag 327 (decimals)" in sh and "Dag 328 (decimals)" in sh
+   and ">0.0523<" in sh and ">0.6892<" in sh and ">0.7415<" in sh, text[-200:])
+if openpyxl and code == 0:
+    ws = openpyxl.load_workbook(os.path.join(tmp, "two.xlsx")).active
+    vals = [str(c.value) for r in ws.iter_rows() for c in r if c.value is not None]
+    ok("Excel: per-dag land columns are formulas pointing at each plot's area",
+       "Dag 327 (decimals)" in vals and any(v.endswith("*$D$7") for v in vals)
+       and any(v.endswith("*$D$8") for v in vals), [v for v in vals if "$D$" in v][:4])
 r = inh.rnd(F(33, 32), 4)
 ok("areas round half-up (1.03125 -> 1.0313)", r == 1.0313, r)
 

@@ -24,7 +24,8 @@ when both language versions of the sheet are wanted. --lang both writes the
 two sheets in one run. For a sale, --sale-total and --advance (or
 "sale_total" / "sale_advance" under "estate") add each seller's money, and
 --sign sellers (or "sign": "sellers") leaves non-sellers off the signature
-block; --sign none leaves the block out. Names print as written in the family file; to show them
+block; --sign none leaves the block out. --by-plot (or "by_plot": true) adds a
+land column for every dag, so each heir's share of each plot is shown. Names print as written in the family file; to show them
 in the other script add a map, e.g. "names_en": {"রহিম": "Rahim"} (or
 "names_bn"), which is applied to every name, the owner and the place names.
 
@@ -63,7 +64,7 @@ T = {
                died="মৃত্যুর তারিখ", law="প্রযোজ্য আইন", plots="সম্পত্তির বিবরণ",
                khatian="খতিয়ান", dag="দাগ নং", area="পরিমাণ (শতাংশ)", total="মোট",
                sl="ক্রমিক", name="নাম", rel="সম্পর্ক", frac="অংশ", pct="শতকরা",
-               dec="জমি (শতাংশ)", taka="টাকা", branch="শাখা", shares="ওয়ারিশদের অংশ (শাখা অনুযায়ী)",
+               dec="জমি (শতাংশ)", dec_total="মোট জমি (শতাংশ)", taka="টাকা", branch="শাখা", shares="ওয়ারিশদের অংশ (শাখা অনুযায়ী)",
                direct="সরাসরি ওয়ারিশ", of="এর", heirs_of="এর ওয়ারিশগণ",
                died_after="মূল মালিকের পরে মৃত", died_before="মূল মালিকের আগে মৃত",
                subtotal="শাখার মোট", grand="সর্বমোট", consolidated="একনজরে প্রত্যেকের মোট অংশ",
@@ -87,7 +88,7 @@ T = {
                died="Date of death", law="Law applied", plots="Property",
                khatian="Khatian", dag="Dag no.", area="Area (decimals)", total="Total",
                sl="No.", name="Name", rel="Relation", frac="Share", pct="Percent",
-               dec="Land (decimals)", taka="Taka", branch="Branch", shares="Heirs' shares by branch",
+               dec="Land (decimals)", dec_total="Total land (decimals)", taka="Taka", branch="Branch", shares="Heirs' shares by branch",
                direct="Direct heirs", of="of", heirs_of=": heirs",
                died_after="died after the owner", died_before="died before the owner",
                subtotal="Branch total", grand="Grand total",
@@ -155,7 +156,8 @@ def rel_label(rel, lang):
     return REL_BN.get(rel, rel) if lang == "bn" else rel.replace("_", " ")
 
 
-def build(data, lang, rate=None, not_selling=None, sale_total=None, advance=None, sign=None):
+def build(data, lang, rate=None, not_selling=None, sale_total=None, advance=None, sign=None,
+          by_plot=None):
     inh.check_family(data)
     est = data.get("estate") or {}
     if not isinstance(est, dict):
@@ -205,7 +207,23 @@ def build(data, lang, rate=None, not_selling=None, sale_total=None, advance=None
                 excluded=[b for b in branches if b["amount"] == 0],
                 notes=list(dict.fromkeys(notes)), ns=ns,
                 sale=sale_of(est, sale_total, advance),
+                by_plot=plot_split(data, plots, lang, by_plot),
                 sign=sign or data.get("sign", "all"))
+
+
+def plot_split(data, plots, lang, by_plot):
+    """Per-plot areas and column labels when each heir's land is to be shown
+    dag by dag (two or more plots), else None."""
+    want = by_plot if by_plot is not None else data.get("by_plot", False)
+    if not want or len(plots) < 2:
+        return None
+    word = "দাগ" if lang == "bn" else "Dag"
+    unit = "শতাংশ" if lang == "bn" else "decimals"
+    out = []
+    for i, p in enumerate(plots, 1):
+        name = digits(p.get("dag") or p.get("label") or i, lang)
+        out.append((f"{word} {name} ({unit})", inh.as_number(p["area_decimals"], "area")))
+    return out
 
 
 def sale_of(est, sale_total, advance):
@@ -231,6 +249,8 @@ def rows_for(m, R, lang):
          rel_label(base, lang) + (f" {T[lang]['of']} {parent}" if parent and lang == "en" else "") + extra,
          fr(amt, lang), num(amt * 100, 4, lang) + "%"]
     if R["area"] is not None:
+        for _, pa in R.get("by_plot") or []:
+            r.append(num(amt * pa, 4, lang))
         r.append(num(amt * R["area"], 4, lang))
         if R["rate"] is not None:
             r.append(num(amt * R["area"] * R["rate"], 0, lang))
@@ -242,7 +262,8 @@ def make_html(data, R, lang):
     est = R["est"]
     heads = [t["sl"], t["name"], t["rel"], t["frac"], t["pct"]]
     if R["area"] is not None:
-        heads.append(t["dec"])
+        heads += [lab for lab, _ in R.get("by_plot") or []]
+        heads.append(t["dec_total"] if R.get("by_plot") else t["dec"])
         if R["rate"] is not None:
             heads.append(t["taka"])
     ncol = len(heads)
@@ -302,6 +323,8 @@ ul{margin:4px 0 4px 18px;padding:0}
     def total_cells(label, amt):
         c = ["", label, "", fr(amt, lang), num(amt * 100, 4, lang) + "%"]
         if R["area"] is not None:
+            for _, pa in R.get("by_plot") or []:
+                c.append(num(amt * pa, 4, lang))
             c.append(num(amt * R["area"], 4, lang))
             if R["rate"] is not None:
                 c.append(num(amt * R["area"] * R["rate"], 0, lang))
@@ -421,7 +444,15 @@ def fill_xlsx(ws, data, R, lang, notes):
     for i, w in enumerate(widths):
         ws.column_dimensions["ABCDEFG"[i]].width = w
     has_area = R["area"] is not None
-    ncol = 6 if has_area else 5
+    bp = R.get("by_plot") or []
+    ncol = (6 + len(bp)) if has_area else 5
+    LET = "ABCDEFGHIJKLMNOP"
+    land_heads = ([lab for lab, _ in bp] + [t["dec_total"]]) if bp else [t["dec"]]
+    plot_refs = []
+    for i in range(len(bp)):
+        ws.column_dimensions[LET[5 + i]].width = 15
+    if has_area:
+        ws.column_dimensions[LET[ncol - 1]].width = 16
     row = [1]
 
     def put(col, value, bold=False, fill=None, fmt=None, color=None, align=None, border=True):
@@ -436,7 +467,8 @@ def fill_xlsx(ws, data, R, lang, notes):
         c.alignment = Alignment(horizontal=align, vertical="center", wrap_text=True)
         return c
 
-    def text_row(value, bold=False, size=11, cols=7, height=None):
+    def text_row(value, bold=False, size=11, cols=None, height=None):
+        cols = cols or max(7, ncol + 1)
         ws.merge_cells(start_row=row[0], start_column=1, end_row=row[0], end_column=cols)
         c = ws.cell(row=row[0], column=1, value=value)
         c.font = Font(name=FONT, size=size, bold=bold)
@@ -474,6 +506,7 @@ def fill_xlsx(ws, data, R, lang, notes):
             put(1, i, align="center"); put(2, digits(p.get("khatian", ""), lang))
             put(3, digits(p.get("dag", ""), lang))
             put(4, float(inh.as_number(p["area_decimals"], "area")), fmt="0.0000")
+            plot_refs.append(f"$D${row[0]}")
             row[0] += 1
         put(1, "", fill=total_fill); put(2, t["total"], bold=True, fill=total_fill)
         put(3, "", fill=total_fill)
@@ -490,10 +523,13 @@ def fill_xlsx(ws, data, R, lang, notes):
         put(5, formula or f"={amt.numerator}/{amt.denominator}", bold=bold, fill=fill,
             color=color, fmt="0.0000%")
         if has_area:
-            put(6, f"=E{row[0]}*{area_ref}", bold=bold, fill=fill, color=color, fmt="0.0000")
+            for i in range(len(bp)):
+                put(6 + i, f"=E{row[0]}*{plot_refs[i]}", bold=bold, fill=fill, color=color,
+                    fmt="0.0000")
+            put(ncol, f"=E{row[0]}*{area_ref}", bold=bold, fill=fill, color=color, fmt="0.0000")
 
     text_row(t["shares"], bold=True, size=12)
-    header([t["sl"], t["name"], t["rel"], t["frac"], t["pct"]] + ([t["dec"]] if has_area else []))
+    header([t["sl"], t["name"], t["rel"], t["frac"], t["pct"]] + (land_heads if has_area else []))
     n, prev_branch, person_rows = 0, False, []
     for b in R["branches"]:
         single = b["status"] == "alive"
@@ -528,7 +564,9 @@ def fill_xlsx(ws, data, R, lang, notes):
     put(4, "", fill=total_fill)
     put(5, "=" + "+".join(f"E{r}" for r in person_rows), bold=True, fill=total_fill, fmt="0.0000%")
     if has_area:
-        put(6, f"=E{row[0]}*{area_ref}", bold=True, fill=total_fill, fmt="0.0000")
+        for i in range(len(bp)):
+            put(6 + i, f"=E{row[0]}*{plot_refs[i]}", bold=True, fill=total_fill, fmt="0.0000")
+        put(ncol, f"=E{row[0]}*{area_ref}", bold=True, fill=total_fill, fmt="0.0000")
     row[0] += 2
 
     people = [(k, v) for k, v in R["totals"].items() if v > 0]
@@ -547,10 +585,10 @@ def fill_xlsx(ws, data, R, lang, notes):
             money = [[tot[i]] + ([adv[i], tot[i] - adv[i]] if adv else []) for i in range(len(plist))]
             mheads = [t["m_total"]] + ([t["m_adv"], t["m_bal"]] if adv else [])
         text_row(title, bold=True, size=12)
-        header([t["sl"], t["name"], "", t["frac"], t["pct"]] + ([t["dec"]] if has_area else [])
+        header([t["sl"], t["name"], "", t["frac"], t["pct"]] + (land_heads if has_area else [])
                + (mheads if money else []))
-        for extra in range(2, len(money[0]) + 1 if money else 0):
-            ws.column_dimensions["ABCDEFGHIJ"[ncol + extra - 1]].width = 24
+        for extra in range(1, len(money[0]) + 1 if money else 0):
+            ws.column_dimensions[LET[ncol + extra - 1]].width = 24
         ws.merge_cells(start_row=row[0] - 1, start_column=2, end_row=row[0] - 1, end_column=3)
         first = row[0]
         for i, (name, amt) in enumerate(plist, 1):
@@ -565,9 +603,11 @@ def fill_xlsx(ws, data, R, lang, notes):
         put(3, "", fill=total_fill); put(4, "", fill=total_fill)
         put(5, f"=SUM(E{first}:E{last})", bold=True, fill=total_fill, fmt="0.0000%")
         if has_area:
-            put(6, f"=SUM(F{first}:F{last})", bold=True, fill=total_fill, fmt="0.0000")
+            for c in range(6, ncol + 1):
+                put(c, f"=SUM({LET[c - 1]}{first}:{LET[c - 1]}{last})", bold=True,
+                    fill=total_fill, fmt="0.0000")
         for j in range(len(money[0]) if money else 0):
-            col = "ABCDEFGHIJ"[ncol + j]
+            col = LET[ncol + j]
             put(ncol + 1 + j, f"=SUM({col}{first}:{col}{last})", bold=True, fill=total_fill,
                 fmt=TAKA_FMT)
         row[0] += 1
@@ -635,7 +675,7 @@ def write_one(data, lang, base, a):
     try:
         R = build(data, lang, a.rate,
                   [x.strip() for x in a.not_selling.split(",")] if a.not_selling else None,
-                  a.sale_total, a.advance, a.sign)
+                  a.sale_total, a.advance, a.sign, True if a.by_plot else None)
     except inh.InputError as e:
         sys.exit(f"Input problem: {e}")
     unknown = R["ns"] - set(R["totals"])
@@ -689,6 +729,9 @@ def main():
                     "bayna): adds each seller's money to the sellers' table")
     ap.add_argument("--advance", help="advance (bayna) paid, in whole taka: adds "
                     "each seller's part of the advance and of the balance")
+    ap.add_argument("--by-plot", action="store_true",
+                    help="show each heir's land dag by dag (one column per plot) "
+                    "as well as the total")
     ap.add_argument("--sign", choices=["all", "sellers", "none"],
                     help="who gets a signature line (default all heirs; "
                     "none leaves the signature block out)")

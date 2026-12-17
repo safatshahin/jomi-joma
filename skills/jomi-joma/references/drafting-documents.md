@@ -63,6 +63,8 @@ Money in a sale: when a bayna or deed fixes the price, pass that figure with `--
 
 Format: hand the user a PDF or an Excel file, not the HTML. `--pdf` prints the sheet to PDF using a Bengali font on the machine (if the script warns that none was embedded, open the PDF and check the letters before sending it, and give the Excel file instead if they show as boxes); `--xlsx` writes the whole sheet as a formatted Excel workbook (plots, shares by branch, sellers and their money, assumptions) with percentages, land and totals as formulas. Give the PDF for reading, printing and sharing, the Excel file when the family will keep working on the figures, and both when unsure. The HTML is the intermediate file the PDF is printed from; send it only when no PDF engine is available (the script says so), with the instruction to open it in a browser and choose Print > Save as PDF.
 
+Land dag by dag: when the estate has more than one plot, heirs hold their share in every plot, not in a lump. `--by-plot` adds a land column for each dag beside the total, which is what a deed's schedule or a partition needs. Use it whenever the plots differ in kind or value (a pond and a homestead), or the family asks who holds how much of which dag.
+
 Language of the sheet: everything the script prints (headings, relations, law, calculation notes, digits) follows `--lang`. What the family file supplies prints as written, so for a sheet in both languages add to the family file:
 
 - `"names_en": {"রহিম উদ্দিন": "Rahim Uddin", ...}` (or `"names_bn"` when the file is written in English): a map applied to every name, the owner and place names in that language's sheet. Say that the other-script spellings are transliterations to be matched to the NID.
