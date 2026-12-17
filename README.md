@@ -11,23 +11,69 @@ An agent skill for land and property matters in Bangladesh. It gives an AI assis
 
 It explains, checks, calculates and drafts. It does not replace a Bangladeshi advocate or licensed deed writer, and nothing it produces is legal advice.
 
-## Works with any assistant that reads Agent Skills
+## Install
 
-The skill follows the open [Agent Skills](https://agentskills.io) format: a folder with a `SKILL.md`, reference files, scripts and templates. It contains no vendor-specific instructions. It has been validated with the Agent Skills reference validator, as a Claude plugin, and as a Codex/ChatGPT plugin.
+jomi-joma follows the open [Agent Skills](https://agentskills.io) format, so it works in any assistant that reads skills. It contains no vendor-specific instructions. Pick the app you use.
 
-| Where | How to install |
-|---|---|
-| Claude apps (web, desktop, mobile) | Zip the `skills/jomi-joma` folder and upload the zip under Customize > Skills. Code execution must be on for the calculators. |
-| Claude Code | `/plugin install jomi-joma --marketplace safatshahin/jomi-joma`, or copy `skills/jomi-joma` into `~/.claude/skills/`. |
-| ChatGPT | In the Plugins directory open the Skills tab, choose Add > Upload from your computer, and upload the zip of `skills/jomi-joma`. |
-| Codex | `codex plugin marketplace add safatshahin/jomi-joma` then `codex plugin add jomi-joma@jomi-joma-marketplace`, or copy `skills/jomi-joma` into `~/.agents/skills/`. |
-| Other agents | Copy `skills/jomi-joma` into the folder your agent reads skills from (commonly `.agents/skills/` in a project). |
+### Claude (web, desktop and mobile apps)
 
-To make the zip:
+1. Download the plugin: [jomi-joma-main.zip](https://github.com/safatshahin/jomi-joma/archive/refs/heads/main.zip) (or on this page choose **Code > Download ZIP**).
+2. In Claude on the web or in the desktop app, open **Customize > Plugins**.
+3. Choose **Add > Upload plugin** and select the zip you downloaded.
+4. Check that **jomi-joma** is listed and switched on.
+5. Under **Settings > Capabilities**, make sure code execution and file creation is on. The calculators and the PDF and Excel output need it.
+
+The plugin is attached to your account, so after this it is also available in the Claude mobile app. Installing has to be done on the web or desktop.
+
+If your Claude shows **Customize > Skills** with an **Upload a skill** option instead, upload the skill-only zip described under "Skill-only zip" below.
+
+### Claude Code
+
+```
+claude plugin marketplace add safatshahin/jomi-joma
+claude plugin install jomi-joma@jomi-joma-marketplace
+```
+
+To update later: `claude plugin update jomi-joma@jomi-joma-marketplace`. To remove: `claude plugin uninstall jomi-joma@jomi-joma-marketplace`.
+
+Without the plugin system, copy the `skills/jomi-joma` folder into `~/.claude/skills/`.
+
+### ChatGPT
+
+1. Make the skill-only zip (see below).
+2. In ChatGPT open **Plugins** in the sidebar, then the **Skills** tab.
+3. Choose **Add > Upload from your computer** and select the zip.
+
+### Codex
+
+```
+codex plugin marketplace add safatshahin/jomi-joma
+codex plugin add jomi-joma@jomi-joma-marketplace
+```
+
+Without the plugin system, copy the `skills/jomi-joma` folder into `~/.agents/skills/`.
+
+### Other assistants
+
+Copy the `skills/jomi-joma` folder into the folder your assistant reads skills from (commonly `.agents/skills/` inside a project, or `~/.agents/skills/` for all projects). The assistant needs to be able to read files; to use the calculators it also needs to run Python 3.
+
+### Skill-only zip
+
+Some apps take a single skill instead of a plugin. Download and unzip the repository, then zip the `skills/jomi-joma` folder on its own, so that `jomi-joma/SKILL.md` is at the top of the zip. From a terminal:
 
 ```
 cd skills && zip -r ../jomi-joma.zip jomi-joma -x '*/__pycache__/*'
 ```
+
+### Check that it works
+
+Start a new chat and ask: "Father died leaving a wife, two sons and a daughter, 33 decimals of land in Bangladesh. Who gets what?" The answer should give the wife 1/8, each son 7/20 and the daughter 7/40, and say it used the calculator.
+
+### Requirements
+
+- Python 3.8 or later for the calculators (standard library only). Claude and ChatGPT run this for you when code execution is on.
+- Optional: `openpyxl` for Excel output and `python-docx` for Word output.
+- Optional: Chrome, Chromium, Edge or LibreOffice for PDF output. Without one, the skill gives an HTML file to print to PDF from a browser.
 
 ## Try it
 
