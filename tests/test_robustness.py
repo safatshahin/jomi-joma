@@ -271,6 +271,15 @@ if openpyxl:
        code == 0 and "বিক্রয়ে অংশগ্রহণকারী" in vals and 593227 in vals
        and any(str(v).startswith("=SUM(") for v in vals)
        and any(str(v).startswith("=E") for v in vals) and "স্বাক্ষর" not in vals, text[-200:])
+code, text = run("farayez_sheet.py", jf("sale.json", sale), "--lang", "bn", "--pdf",
+                 "--out", os.path.join(tmp, "pdfcheck"))
+pdf = os.path.join(tmp, "pdfcheck.pdf")
+if "No PDF written" in text:
+    ok("PDF: no engine on this machine, and the script says so plainly", code == 0)
+else:
+    ok("PDF is written with the Bengali font embedded",
+       code == 0 and os.path.exists(pdf) and open(pdf, "rb").read(5) == b"%PDF-"
+       and b"NotoSansBengali" in open(pdf, "rb").read(), text[-200:])
 r = inh.rnd(F(33, 32), 4)
 ok("areas round half-up (1.03125 -> 1.0313)", r == 1.0313, r)
 

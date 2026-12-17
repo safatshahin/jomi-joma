@@ -268,7 +268,7 @@ tr.ns td{color:#8a1f11}
 .small{font-size:9.5pt;color:#444}
 .sig td{height:34px}
 ul{margin:4px 0 4px 18px;padding:0}
-@media print{body{margin:0;max-width:none}tr,h2{break-inside:avoid}}
+@media print{body{margin:0;max-width:none;font-size:10pt}th,td{padding:3px 6px}h1{font-size:15pt}h2{font-size:11.5pt;margin:12px 0 4px;break-after:avoid}tr{break-inside:avoid}.sig td{height:28px}}
 </style></head><body>""", f"<h1>{e(t['title'])}</h1>", '<table class="meta">']
     meta = [(t["owner"], data.get("propositus", "")),
             (t["died"], digits(data.get("propositus_died", ""), lang)),
@@ -648,6 +648,12 @@ def write_one(data, lang, base, a):
     with open(base + ".html", "w", encoding="utf-8") as fh:
         fh.write(localise(make_html(data, R, lang), data, lang))
     print("Wrote", base + ".html")
+    if a.pdf:
+        pspec = importlib.util.spec_from_file_location(
+            "pdf_out", os.path.join(os.path.dirname(os.path.abspath(__file__)), "pdf_out.py"))
+        pdf_out = importlib.util.module_from_spec(pspec)
+        pspec.loader.exec_module(pdf_out)
+        pdf_out.report(base + ".html")
     rows = [[localise(str(c), data, lang) for c in r] for r in flat_rows(R, lang)]
     notes = [localise(inh.note_bn(x) if lang == "bn" else x, data, lang)
              for x in R["notes"]]
@@ -687,7 +693,11 @@ def main():
     ap.add_argument("--sign", choices=["all", "sellers", "none"],
                     help="who gets a signature line (default all heirs; "
                     "none leaves the signature block out)")
-    ap.add_argument("--xlsx", action="store_true")
+    ap.add_argument("--pdf", action="store_true",
+                    help="also write a PDF (needs Chrome/Chromium/Edge, WeasyPrint "
+                    "or LibreOffice on the machine)")
+    ap.add_argument("--xlsx", action="store_true",
+                    help="also write the full sheet as an Excel workbook (needs openpyxl)")
     ap.add_argument("--csv", action="store_true")
     a = ap.parse_args()
     try:

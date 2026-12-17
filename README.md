@@ -48,10 +48,12 @@ skills/jomi-joma/
   SKILL.md                    entry point: how to work and which reference to open
   references/                 18 topic files, read only when needed
   scripts/inheritance.py      heirs' shares; notes in English or Bengali
-  scripts/farayez_sheet.py    printable farayez sheet by branch (HTML, .xlsx, .csv), bn / en / both
+  scripts/farayez_sheet.py    farayez sheet by branch as PDF, Excel, HTML or CSV, bn / en / both
   scripts/land_calc.py        units, shares, ana-gonda, prices, deadlines, Bangla dates,
                               Bengali number words, pre-emption deposit, registration cost
-  scripts/render_document.py  filled template -> print-ready HTML (and .docx) with a draft watermark
+  scripts/render_document.py  filled template -> PDF, HTML and .docx with a draft watermark
+  scripts/pdf_out.py          HTML -> PDF through Chrome/Chromium/Edge, WeasyPrint or LibreOffice
+  assets/fonts/               Noto Sans Bengali (SIL Open Font License), embedded in PDFs
   assets/templates/           21 Bengali templates for deeds, notices and applications
   assets/family-example.json  example family file
   agents/openai.yaml          display details for ChatGPT and Codex (ignored elsewhere)
@@ -71,7 +73,7 @@ Python 3.8 or later, standard library only. `openpyxl` adds `.xlsx` output and `
 cd skills/jomi-joma
 python3 scripts/inheritance.py --quick "wife=1,son=2,daughter=3" --area 33
 python3 scripts/inheritance.py assets/family-example.json --trace --lang bn
-python3 scripts/farayez_sheet.py assets/family-example.json --lang both --xlsx
+python3 scripts/farayez_sheet.py assets/family-example.json --lang both --pdf --xlsx
 python3 scripts/land_calc.py convert 58 decimal
 python3 scripts/land_calc.py words 2669520
 python3 scripts/land_calc.py deadline 2026-12-20 --months 2
@@ -79,7 +81,7 @@ cp assets/templates/bayna-nama.md my-bayna.md      # fill the {{placeholders}}
 python3 scripts/render_document.py my-bayna.md --docx
 ```
 
-The HTML files print to PDF from any browser with correct Bengali shaping. A family file can carry `names_en` or `names_bn` maps so the same family prints with names in either script.
+`--pdf` needs Chrome, Chromium or Edge (or WeasyPrint, or LibreOffice) on the machine; without one, the HTML files print to PDF from any browser with correct Bengali shaping. A family file can carry `names_en` or `names_bn` maps so the same family prints with names in either script.
 
 ## Tests
 
@@ -117,4 +119,4 @@ Corrections from advocates, deed writers and surveyors are especially welcome. P
 
 ## Licence
 
-MIT, copyright A K M Safat Shahin. Free to use, change and share; see `LICENSE`.
+MIT, copyright A K M Safat Shahin. Free to use, change and share; see `LICENSE`. The bundled Noto Sans Bengali font is under the SIL Open Font License (`skills/jomi-joma/assets/fonts/OFL.txt`).

@@ -238,6 +238,9 @@ def main():
     ap.add_argument("--title")
     ap.add_argument("--paper", default="A4", choices=["A4", "legal", "letter"])
     ap.add_argument("--docx", action="store_true")
+    ap.add_argument("--pdf", action="store_true",
+                    help="also write a PDF (needs Chrome/Chromium/Edge, WeasyPrint "
+                    "or LibreOffice on the machine)")
     ap.add_argument("--no-watermark", action="store_true",
                     help="only for papers that are not deeds (applications, receipts, sheets)")
     ap.add_argument("--footer", default="খসড়া: jomi-joma সহায়ক দ্বারা প্রস্তুত। "
@@ -257,6 +260,13 @@ def main():
     with open(out, "w", encoding="utf-8") as fh:
         fh.write(to_html(blocks, title, a.paper, not a.no_watermark, footer))
     print(f"Wrote {out}")
+    if a.pdf:
+        import importlib.util
+        pspec = importlib.util.spec_from_file_location(
+            "pdf_out", os.path.join(os.path.dirname(os.path.abspath(__file__)), "pdf_out.py"))
+        pdf_out = importlib.util.module_from_spec(pspec)
+        pspec.loader.exec_module(pdf_out)
+        pdf_out.report(out)
     text = "".join(ln for ln in lines if not ln.lstrip().startswith(">"))
     text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
     ph = PLACEHOLDER.findall(text)
