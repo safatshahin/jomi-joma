@@ -294,6 +294,17 @@ if openpyxl and code == 0:
     ok("Excel: per-dag land columns are formulas pointing at each plot's area",
        "Dag 327 (decimals)" in vals and any(v.endswith("*$D$7") for v in vals)
        and any(v.endswith("*$D$8") for v in vals), [v for v in vals if "$D$" in v][:4])
+code, text = run("farayez_sheet.py", jf("sale.json", sale), "--lang", "en", "--sale-total",
+                 "2669520", "--deduct", "Expenses=450000", "--deduct", "Reserve=350000",
+                 "--out", os.path.join(tmp, "ded"))
+sh = open(os.path.join(tmp, "ded.html"), encoding="utf-8").read() if code == 0 else ""
+ok("expenses are deducted before dividing: gross, deduction and net columns add up exactly",
+   all(x in sh for x in (">26,69,520<", ">8,00,000<", ">18,69,520<", ">4,15,449<", "Reserve")),
+   text[-200:])
+code, text = run("farayez_sheet.py", jf("sale.json", sale), "--sale-total", "1000",
+                 "--deduct", "Too much=2000", "--out", os.path.join(tmp, "ded2"))
+ok("deductions larger than the price are refused with a message",
+   code != 0 and "Traceback" not in text and "more than the sale total" in text, text[-200:])
 r = inh.rnd(F(33, 32), 4)
 ok("areas round half-up (1.03125 -> 1.0313)", r == 1.0313, r)
 

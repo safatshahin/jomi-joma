@@ -25,7 +25,9 @@ two sheets in one run. For a sale, --sale-total and --advance (or
 "sale_total" / "sale_advance" under "estate") add each seller's money, and
 --sign sellers (or "sign": "sellers") leaves non-sellers off the signature
 block; --sign none leaves the block out. --by-plot (or "by_plot": true) adds a
-land column for every dag, so each heir's share of each plot is shown. Names print as written in the family file; to show them
+land column for every dag, so each heir's share of each plot is shown.
+--deduct "Broker's commission=60000" (repeatable, or "sale_deductions" under
+"estate") takes expenses out of the sale total before it is divided. Names print as written in the family file; to show them
 in the other script add a map, e.g. "names_en": {"রহিম": "Rahim"} (or
 "names_bn"), which is applied to every name, the owner and the place names.
 
@@ -75,6 +77,10 @@ T = {
                a1="মৃত ব্যক্তির ধর্ম ও মাযহাব অনুযায়ী আইন:", a1_other="মৃত ব্যক্তির ধর্ম অনুযায়ী প্রযোজ্য আইন:",
                title_other="উত্তরাধিকারীদের অংশের হিসাব",
                m_total="মোট মূল্যে প্রাপ্য (টাকা)", m_adv="বায়নার টাকায় প্রাপ্য (টাকা)", m_bal="অবশিষ্ট প্রাপ্য (টাকা)",
+               m_ded="খরচ বাবদ কর্তন (টাকা)", m_net="নিট প্রাপ্য (টাকা)",
+               ded_title="বিক্রয় সংক্রান্ত খরচ ও কর্তন", ded_item="বিবরণ", ded_total="মোট কর্তন",
+               ded_price="বিক্রয়মূল্য", ded_net="বণ্টনযোগ্য নিট টাকা",
+               m_note_ded="বিক্রয়মূল্য {total} টাকা থেকে মোট {cut} টাকা কর্তনের পর {net} টাকা বিক্রেতাদের মধ্যে বণ্টনযোগ্য। মূল্য ও কর্তন উভয়ই বিক্রেতাদের অংশের অনুপাতে পূর্ণ টাকায় ভাগ করা হয়েছে, তাই প্রত্যেকে নিজ অংশের অনুপাতে খরচ বহন করেন এবং যোগফল হুবহু মিলে।",
                m_note1="বিক্রয়মূল্য {total} টাকা বিক্রেতাদের অংশের অনুপাতে পূর্ণ টাকায় ভাগ করা হয়েছে; ভাঙতি পয়সা সমন্বয় করায় যোগফল হুবহু মিলে।",
                m_note="বিক্রয়মূল্য {total} টাকা এবং বায়না {adv} টাকা বিক্রেতাদের অংশের অনুপাতে পূর্ণ টাকায় ভাগ করা হয়েছে; ভাঙতি পয়সা সমন্বয় করায় যোগফল হুবহু মিলে।", direct_live="জীবিত সরাসরি ওয়ারিশ",
                limited="সীমিত (জীবন) স্বত্ব", excluded="অংশ পান না", a2="মৃত্যুর ক্রম এই তালিকায় যেভাবে দেখানো হয়েছে সেভাবেই ঘটেছে।",
@@ -101,6 +107,10 @@ T = {
                a1_other="Law according to the deceased's religion:",
                title_other="Heirs' shares (succession sheet)",
                m_total="Due from the price (taka)", m_adv="Due from the advance (taka)", m_bal="Due from the balance (taka)",
+               m_ded="Share of deductions (taka)", m_net="Net due (taka)",
+               ded_title="Sale expenses and deductions", ded_item="Item", ded_total="Total deductions",
+               ded_price="Sale price", ded_net="Net amount to divide",
+               m_note_ded="From the sale price of {total} taka, {cut} taka is deducted, leaving {net} taka to divide among the sellers. The price and the deductions are both divided in proportion to the sellers' shares, in whole taka, so each seller bears the expenses in proportion to their share and the columns add up exactly.",
                m_note1="The sale price of {total} taka is divided among the sellers in proportion to their shares, in whole taka; fractions of a taka are adjusted so the column adds up exactly.",
                m_note="The sale price of {total} taka and the advance of {adv} taka are divided among the sellers in proportion to their shares, in whole taka; fractions of a taka are adjusted so the columns add up exactly.", direct_live="Direct heirs (living)",
                limited="limited (life) estate", excluded="no share",
@@ -157,7 +167,7 @@ def rel_label(rel, lang):
 
 
 def build(data, lang, rate=None, not_selling=None, sale_total=None, advance=None, sign=None,
-          by_plot=None):
+          by_plot=None, deductions=None):
     inh.check_family(data)
     est = data.get("estate") or {}
     if not isinstance(est, dict):
@@ -206,7 +216,7 @@ def build(data, lang, rate=None, not_selling=None, sale_total=None, advance=None
                 branches=[b for b in branches if b["amount"] > 0],
                 excluded=[b for b in branches if b["amount"] == 0],
                 notes=list(dict.fromkeys(notes)), ns=ns,
-                sale=sale_of(est, sale_total, advance),
+                sale=sale_of(est, sale_total, advance, deductions),
                 by_plot=plot_split(data, plots, lang, by_plot),
                 sign=sign or data.get("sign", "all"))
 
@@ -226,7 +236,7 @@ def plot_split(data, plots, lang, by_plot):
     return out
 
 
-def sale_of(est, sale_total, advance):
+def sale_of(est, sale_total, advance, deductions=None):
     total = sale_total if sale_total is not None else est.get("sale_total")
     if total is None:
         return None
@@ -238,7 +248,48 @@ def sale_of(est, sale_total, advance):
     if total == 0 or adv > total:
         raise inh.InputError("The sale total must be more than zero and the "
                              "advance cannot be more than it.")
-    return {"total": total, "advance": adv}
+    ded = []
+    for item in (deductions if deductions is not None else est.get("sale_deductions") or []):
+        if isinstance(item, str):
+            label, sep, amount = item.rpartition("=")
+            if not sep or not label.strip():
+                raise inh.InputError(f"--deduct needs LABEL=AMOUNT, got '{item}'.")
+        elif isinstance(item, dict) and "label" in item and "amount" in item:
+            label, amount = str(item["label"]), item["amount"]
+        else:
+            raise inh.InputError('Each sale deduction needs a "label" and an "amount".')
+        amount = inh.as_number(amount, f"deduction '{label.strip()}'")
+        if amount.denominator != 1:
+            raise inh.InputError("Deductions must be whole taka.")
+        ded.append((label.strip(), amount))
+    if sum((a for _, a in ded), F(0)) > total:
+        raise inh.InputError("The deductions add up to more than the sale total.")
+    return {"total": total, "advance": adv, "deductions": ded}
+
+
+def money_columns(sale, weights, t):
+    """Each seller's money, in whole taka, and the column headings.
+    With deductions: gross, share of the deductions, net. Otherwise: total, and
+    the advance and balance when an advance was given."""
+    tot = split_money(sale["total"], weights)
+    if sale["deductions"]:
+        cut = split_money(sum(a for _, a in sale["deductions"]), weights)
+        return ([[tot[i], cut[i], tot[i] - cut[i]] for i in range(len(weights))],
+                [t["m_total"], t["m_ded"], t["m_net"]])
+    adv = split_money(sale["advance"], weights) if sale["advance"] else None
+    return ([[tot[i]] + ([adv[i], tot[i] - adv[i]] if adv else []) for i in range(len(weights))],
+            [t["m_total"]] + ([t["m_adv"], t["m_bal"]] if adv else []))
+
+
+def money_note(sale, t, lang):
+    n = lambda x: num(x, 0, lang)
+    if sale["deductions"]:
+        cut = sum(a for _, a in sale["deductions"])
+        return t["m_note_ded"].format(total=n(sale["total"]), cut=n(cut),
+                                      net=n(sale["total"] - cut))
+    if sale["advance"]:
+        return t["m_note"].format(total=n(sale["total"]), adv=n(sale["advance"]))
+    return t["m_note1"].format(total=n(sale["total"]))
 
 
 def rows_for(m, R, lang):
@@ -368,12 +419,20 @@ ul{margin:4px 0 4px 18px;padding:0}
             continue
         money = None
         if sale and gi == 0:      # the sellers (or everyone, when all are selling)
-            w = [amt for _, amt in plist]
-            tot = split_money(sale["total"], w)
-            adv = split_money(sale["advance"], w) if sale["advance"] else None
-            money = [[tot[i]] + ([adv[i], tot[i] - adv[i]] if adv else [])
-                     for i in range(len(plist))]
-            mheads = [t["m_total"]] + ([t["m_adv"], t["m_bal"]] if adv else [])
+            money, mheads = money_columns(sale, [amt for _, amt in plist], t)
+            if sale["deductions"]:
+                o.append(f"<h2>{e(t['ded_title'])}</h2><table><tr><th>{e(t['sl'])}</th>"
+                         f"<th>{e(t['ded_item'])}</th><th>{e(t['taka'])}</th></tr>")
+                for i, (label, a_) in enumerate(sale["deductions"], 1):
+                    o.append(f"<tr><td class=n>{num(i, 0, lang)}</td><td>{e(label)}</td>"
+                             f"<td class=n>{num(a_, 0, lang)}</td></tr>")
+                cut = sum(a_ for _, a_ in sale["deductions"])
+                o.append(f"<tr class=g><td></td><td>{e(t['ded_total'])}</td>"
+                         f"<td class=n>{num(cut, 0, lang)}</td></tr>"
+                         f"<tr><td></td><td>{e(t['ded_price'])}</td>"
+                         f"<td class=n>{num(sale['total'], 0, lang)}</td></tr>"
+                         f"<tr class=g><td></td><td>{e(t['ded_net'])}</td>"
+                         f"<td class=n>{num(sale['total'] - cut, 0, lang)}</td></tr></table>")
         o.append(f"<h2>{e(title)}</h2><table><tr>" + "".join(
             f"<th>{e(h)}</th>" for h in [heads[0], heads[1]] + heads[3:]
             + (mheads if money else [])) + "</tr>")
@@ -387,11 +446,7 @@ ul{margin:4px 0 4px 18px;padding:0}
         o.append(f"<tr class=g><td></td><td>{t['total']}</td>" +
                  "".join(f"<td class=n>{e(x)}</td>" for x in c) + "</tr></table>")
         if money:
-            o.append("<p class=small>" + e(
-                t["m_note"].format(total=num(sale["total"], 0, lang),
-                                   adv=num(sale["advance"], 0, lang))
-                if sale["advance"] else
-                t["m_note1"].format(total=num(sale["total"], 0, lang))) + "</p>")
+            o.append("<p class=small>" + e(money_note(sale, t, lang)) + "</p>")
 
     o.append(f"<h2>{e(t['assumptions'])}</h2><ul>")
     o.append(f"<li>{e(t['a1'])} {e(t['lawname'].get(R['law'], R['law']))}</li>")
@@ -579,11 +634,27 @@ def fill_xlsx(ws, data, R, lang, notes):
             continue
         money = None
         if sale and gi == 0:
-            w = [amt for _, amt in plist]
-            tot = split_money(sale["total"], w)
-            adv = split_money(sale["advance"], w) if sale["advance"] else None
-            money = [[tot[i]] + ([adv[i], tot[i] - adv[i]] if adv else []) for i in range(len(plist))]
-            mheads = [t["m_total"]] + ([t["m_adv"], t["m_bal"]] if adv else [])
+            money, mheads = money_columns(sale, [amt for _, amt in plist], t)
+            if sale["deductions"]:
+                text_row(t["ded_title"], bold=True, size=12)
+                header([t["sl"], t["ded_item"], "", t["taka"]])
+                ws.merge_cells(start_row=row[0] - 1, start_column=2, end_row=row[0] - 1, end_column=3)
+                d1 = row[0]
+                for i, (label, a_) in enumerate(sale["deductions"], 1):
+                    put(1, i, align="center"); put(2, L(label)); put(3, "")
+                    ws.merge_cells(start_row=row[0], start_column=2, end_row=row[0], end_column=3)
+                    put(4, int(a_), fmt=TAKA_FMT)
+                    row[0] += 1
+                for label, value, fill in (
+                        (t["ded_total"], f"=SUM(D{d1}:D{row[0] - 1})", total_fill),
+                        (t["ded_price"], int(sale["total"]), None),
+                        (t["ded_net"], f"=D{row[0] + 1}-D{row[0]}", total_fill)):
+                    put(1, "", fill=fill); put(2, label, bold=True, fill=fill); put(3, "", fill=fill)
+                    ws.merge_cells(start_row=row[0], start_column=2, end_row=row[0], end_column=3)
+                    put(4, value if not str(value).startswith("=D") else
+                        f"=D{row[0] - 1}-D{row[0] - 2}", bold=True, fill=fill, fmt=TAKA_FMT)
+                    row[0] += 1
+                row[0] += 1
         text_row(title, bold=True, size=12)
         header([t["sl"], t["name"], "", t["frac"], t["pct"]] + (land_heads if has_area else [])
                + (mheads if money else []))
@@ -596,6 +667,8 @@ def fill_xlsx(ws, data, R, lang, notes):
             ws.merge_cells(start_row=row[0], start_column=2, end_row=row[0], end_column=3)
             share_cells(amt)
             for j, v in enumerate(money[i - 1] if money else []):
+                if sale["deductions"] and j == 2:      # net = gross - deduction
+                    v = f"={LET[ncol]}{row[0]}-{LET[ncol + 1]}{row[0]}"
                 put(ncol + 1 + j, v, fmt=TAKA_FMT)
             row[0] += 1
         last = row[0] - 1
@@ -612,10 +685,7 @@ def fill_xlsx(ws, data, R, lang, notes):
                 fmt=TAKA_FMT)
         row[0] += 1
         if money:
-            text_row(t["m_note"].format(total=num(sale["total"], 0, lang),
-                                        adv=num(sale["advance"], 0, lang))
-                     if sale["advance"] else
-                     t["m_note1"].format(total=num(sale["total"], 0, lang)))
+            text_row(money_note(sale, t, lang))
         row[0] += 1
 
     text_row(t["assumptions"], bold=True, size=12)
@@ -675,7 +745,8 @@ def write_one(data, lang, base, a):
     try:
         R = build(data, lang, a.rate,
                   [x.strip() for x in a.not_selling.split(",")] if a.not_selling else None,
-                  a.sale_total, a.advance, a.sign, True if a.by_plot else None)
+                  a.sale_total, a.advance, a.sign, True if a.by_plot else None,
+                  a.deduct or None)
     except inh.InputError as e:
         sys.exit(f"Input problem: {e}")
     unknown = R["ns"] - set(R["totals"])
@@ -729,6 +800,9 @@ def main():
                     "bayna): adds each seller's money to the sellers' table")
     ap.add_argument("--advance", help="advance (bayna) paid, in whole taka: adds "
                     "each seller's part of the advance and of the balance")
+    ap.add_argument("--deduct", action="append", metavar="LABEL=AMOUNT",
+                    help="an expense to take out of the sale total before dividing "
+                    "(repeatable); each seller bears it in proportion to their share")
     ap.add_argument("--by-plot", action="store_true",
                     help="show each heir's land dag by dag (one column per plot) "
                     "as well as the total")
