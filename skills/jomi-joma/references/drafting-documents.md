@@ -61,6 +61,8 @@ python3 scripts/farayez_sheet.py family.json --not-selling "Name A,Name B" --sal
 
 Money in a sale: when a bayna or deed fixes the price, pass that figure with `--sale-total` (and the advance with `--advance`) so each seller's amount is the agreed total divided by shares in whole taka, adding up exactly. `--rate` multiplies each exact share by the rate instead, which can differ from the deed's total by a few taka because the deed rounds the area. `--sign sellers` keeps heirs who are not selling off the signature block. `--sign none` leaves the signature block out when the sheet is only for working out shares and money.
 
+Format: `--xlsx` writes the whole sheet as a formatted Excel workbook (plots, shares by branch, sellers and their money, assumptions), with percentages, land and totals as formulas; the HTML is the same sheet for printing or PDF. Families in Bangladesh usually pass these around as Excel files, so give the .xlsx unless the user asks for something else, and say the HTML is there for printing.
+
 Language of the sheet: everything the script prints (headings, relations, law, calculation notes, digits) follows `--lang`. What the family file supplies prints as written, so for a sheet in both languages add to the family file:
 
 - `"names_en": {"রহিম উদ্দিন": "Rahim Uddin", ...}` (or `"names_bn"` when the file is written in English): a map applied to every name, the owner and place names in that language's sheet. Say that the other-script spellings are transliterations to be matched to the NID.

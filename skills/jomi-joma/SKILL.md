@@ -74,7 +74,7 @@ python3 scripts/land_calc.py ana --ana 5 --gonda 6 --area 120
 python3 scripts/land_calc.py sum 0.340 4.480 --expect 4.82
 python3 scripts/land_calc.py preempt --price 1200000 --deed-date 2026-11-10 --filing-date 2026-12-17
 python3 scripts/land_calc.py regcost --value 2000000 --stamp 1.5 --regfee 1 --local 3 --source 3
-python3 scripts/farayez_sheet.py family.json --lang both --xlsx   # printable ফারায়েজ sheet: bn, en or both
+python3 scripts/farayez_sheet.py family.json --lang both --xlsx   # ফারায়েজ sheet as Excel + printable HTML: bn, en or both
 python3 scripts/render_document.py draft.md --docx          # filled template -> HTML (+ .docx)
 ```
 

@@ -397,6 +397,217 @@ ul{margin:4px 0 4px 18px;padding:0}
     return "\n".join(o)
 
 
+# South Asian grouping (26,69,520) as an Excel number format
+TAKA_FMT = '[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;##,##0'
+
+
+def fill_xlsx(ws, data, R, lang, notes):
+    """The whole sheet as one Excel worksheet. Percentages, land and totals are
+    formulas, so changing a plot's area recalculates every share of land."""
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    t = T[lang]
+    if R["law"] not in ("muslim", "shia"):
+        t = dict(t, title=t["title_other"], a1=t["a1_other"])
+    L = lambda x: localise(str(x), data, lang)
+    ws.title = "ফারায়েজ" if lang == "bn" else "Shares"
+    ws.sheet_view.showGridLines = False
+    thin = Side(style="thin", color="555555")
+    box = Border(left=thin, right=thin, top=thin, bottom=thin)
+    FONT = "Arial"
+    head_fill = PatternFill("solid", fgColor="DDE7F5")
+    branch_fill = PatternFill("solid", fgColor="FFF3C4")
+    total_fill = PatternFill("solid", fgColor="DFF0D8")
+    red = "8A1F11"
+    widths = (8, 34, 34, 11, 13, 15, 24)
+    for i, w in enumerate(widths):
+        ws.column_dimensions["ABCDEFG"[i]].width = w
+    has_area = R["area"] is not None
+    ncol = 6 if has_area else 5
+    row = [1]
+
+    def put(col, value, bold=False, fill=None, fmt=None, color=None, align=None, border=True):
+        c = ws.cell(row=row[0], column=col, value=value)
+        c.font = Font(name=FONT, size=11, bold=bold, color=color)
+        if fill:
+            c.fill = fill
+        if fmt:
+            c.number_format = fmt
+        if border:
+            c.border = box
+        c.alignment = Alignment(horizontal=align, vertical="center", wrap_text=True)
+        return c
+
+    def text_row(value, bold=False, size=11, cols=7, height=None):
+        ws.merge_cells(start_row=row[0], start_column=1, end_row=row[0], end_column=cols)
+        c = ws.cell(row=row[0], column=1, value=value)
+        c.font = Font(name=FONT, size=size, bold=bold)
+        c.alignment = Alignment(wrap_text=True, vertical="top",
+                                horizontal="center" if size > 12 else None)
+        ws.row_dimensions[row[0]].height = height or max(16, 16 * (1 + len(str(value)) // 95))
+        row[0] += 1
+
+    def header(labels):
+        for i, h in enumerate(labels, 1):
+            put(i, h, bold=True, fill=head_fill, align="center")
+        row[0] += 1
+
+    text_row(t["title"], bold=True, size=15, height=26)
+    if data.get("propositus"):
+        text_row(f"{t['owner']}: {L(data['propositus'])}")
+    if data.get("propositus_died"):
+        text_row(f"{t['died']}: {digits(data['propositus_died'], lang)}")
+    text_row(f"{t['law']}: {t['lawname'].get(R['law'], R['law'])}")
+    est = R["est"]
+    lab = (("মৌজা: ", "জে.এল. নং: ", "উপজেলা: ", "জেলা: ") if lang == "bn"
+           else ("Mouza: ", "J.L. no.: ", "Upazila: ", "District: "))
+    loc = ", ".join(l + str(est[k]) for l, k in zip(lab, ("mouza", "jl_no", "upazila", "district"))
+                    if est.get(k))
+    if loc:
+        text_row(L(loc))
+    row[0] += 1
+
+    area_ref = None
+    if R["plots"]:
+        text_row(t["plots"], bold=True, size=12)
+        header([t["sl"], t["khatian"], t["dag"], t["area"]])
+        first = row[0]
+        for i, p in enumerate(R["plots"], 1):
+            put(1, i, align="center"); put(2, digits(p.get("khatian", ""), lang))
+            put(3, digits(p.get("dag", ""), lang))
+            put(4, float(inh.as_number(p["area_decimals"], "area")), fmt="0.0000")
+            row[0] += 1
+        put(1, "", fill=total_fill); put(2, t["total"], bold=True, fill=total_fill)
+        put(3, "", fill=total_fill)
+        put(4, f"=SUM(D{first}:D{row[0] - 1})", bold=True, fill=total_fill, fmt="0.0000")
+        area_ref = f"$D${row[0]}"
+        row[0] += 2
+    elif has_area:
+        put(2, t["area"], bold=True); put(4, float(R["area"]), fmt="0.0000")
+        area_ref = f"$D${row[0]}"
+        row[0] += 2
+
+    def share_cells(amt, bold=False, fill=None, color=None, formula=None):
+        put(4, fr(amt, "en"), bold=bold, fill=fill, color=color, align="right")
+        put(5, formula or f"={amt.numerator}/{amt.denominator}", bold=bold, fill=fill,
+            color=color, fmt="0.0000%")
+        if has_area:
+            put(6, f"=E{row[0]}*{area_ref}", bold=bold, fill=fill, color=color, fmt="0.0000")
+
+    text_row(t["shares"], bold=True, size=12)
+    header([t["sl"], t["name"], t["rel"], t["frac"], t["pct"]] + ([t["dec"]] if has_area else []))
+    n, prev_branch, person_rows = 0, False, []
+    for b in R["branches"]:
+        single = b["status"] == "alive"
+        if not single:
+            st = t["died_after"] if b["status"] == "died_after" else t["died_before"]
+            label = (f"{b['head']} ({rel_label(b['rel'], lang)}, {st}) {t['heirs_of']}: {t['subtotal']}"
+                     if lang == "bn" else
+                     f"Heirs of {b['head']} ({rel_label(b['rel'], lang)}, {st}): branch total")
+            put(1, "", fill=branch_fill); put(2, L(label), bold=True, fill=branch_fill)
+            put(3, "", fill=branch_fill)
+            k = len(b["members"])
+            share_cells(b["amount"], bold=True, fill=branch_fill,
+                        formula=f"=SUM(E{row[0] + 1}:E{row[0] + k})")
+            ws.row_dimensions[row[0]].height = 32
+            row[0] += 1
+        elif prev_branch:
+            for c in range(1, ncol + 1):
+                put(c, t["direct_live"] if c == 2 else "", bold=True, fill=branch_fill)
+            row[0] += 1
+        prev_branch = not single
+        for m in b["members"]:
+            n += 1
+            cells = rows_for(m, R, lang)
+            color = red if m[0] in R["ns"] else None
+            put(1, n, color=color, align="center"); put(2, L(cells[0]), color=color)
+            put(3, L(cells[1]), color=color)
+            share_cells(m[3], color=color)
+            person_rows.append(row[0])
+            row[0] += 1
+    put(1, "", fill=total_fill); put(2, t["grand"], bold=True, fill=total_fill)
+    put(3, "", fill=total_fill)
+    put(4, "", fill=total_fill)
+    put(5, "=" + "+".join(f"E{r}" for r in person_rows), bold=True, fill=total_fill, fmt="0.0000%")
+    if has_area:
+        put(6, f"=E{row[0]}*{area_ref}", bold=True, fill=total_fill, fmt="0.0000")
+    row[0] += 2
+
+    people = [(k, v) for k, v in R["totals"].items() if v > 0]
+    groups = ([(t["selling"], [p for p in people if p[0] not in R["ns"]]),
+               (t["not_selling"], [p for p in people if p[0] in R["ns"]])]
+              if R["ns"] else [(t["consolidated"], people)])
+    sale = R.get("sale")
+    for gi, (title, plist) in enumerate(groups):
+        if not plist:
+            continue
+        money = None
+        if sale and gi == 0:
+            w = [amt for _, amt in plist]
+            tot = split_money(sale["total"], w)
+            adv = split_money(sale["advance"], w) if sale["advance"] else None
+            money = [[tot[i]] + ([adv[i], tot[i] - adv[i]] if adv else []) for i in range(len(plist))]
+            mheads = [t["m_total"]] + ([t["m_adv"], t["m_bal"]] if adv else [])
+        text_row(title, bold=True, size=12)
+        header([t["sl"], t["name"], "", t["frac"], t["pct"]] + ([t["dec"]] if has_area else [])
+               + (mheads if money else []))
+        for extra in range(2, len(money[0]) + 1 if money else 0):
+            ws.column_dimensions["ABCDEFGHIJ"[ncol + extra - 1]].width = 24
+        ws.merge_cells(start_row=row[0] - 1, start_column=2, end_row=row[0] - 1, end_column=3)
+        first = row[0]
+        for i, (name, amt) in enumerate(plist, 1):
+            put(1, i, align="center"); put(2, L(name)); put(3, "")
+            ws.merge_cells(start_row=row[0], start_column=2, end_row=row[0], end_column=3)
+            share_cells(amt)
+            for j, v in enumerate(money[i - 1] if money else []):
+                put(ncol + 1 + j, v, fmt=TAKA_FMT)
+            row[0] += 1
+        last = row[0] - 1
+        put(1, "", fill=total_fill); put(2, t["total"], bold=True, fill=total_fill)
+        put(3, "", fill=total_fill); put(4, "", fill=total_fill)
+        put(5, f"=SUM(E{first}:E{last})", bold=True, fill=total_fill, fmt="0.0000%")
+        if has_area:
+            put(6, f"=SUM(F{first}:F{last})", bold=True, fill=total_fill, fmt="0.0000")
+        for j in range(len(money[0]) if money else 0):
+            col = "ABCDEFGHIJ"[ncol + j]
+            put(ncol + 1 + j, f"=SUM({col}{first}:{col}{last})", bold=True, fill=total_fill,
+                fmt=TAKA_FMT)
+        row[0] += 1
+        if money:
+            text_row(t["m_note"].format(total=num(sale["total"], 0, lang),
+                                        adv=num(sale["advance"], 0, lang))
+                     if sale["advance"] else
+                     t["m_note1"].format(total=num(sale["total"], 0, lang)))
+        row[0] += 1
+
+    text_row(t["assumptions"], bold=True, size=12)
+    lines = [f"{t['a1']} {t['lawname'].get(R['law'], R['law'])}", t["a2"], t["a3"], t["a4"]]
+    lines += list(data.get("notes_" + lang, data.get("notes", [])))
+    for x in lines:
+        text_row("• " + L(x))
+    if notes:
+        row[0] += 1
+        text_row(t["notes"], bold=True, size=12)
+        for x in notes:
+            text_row("• " + x)
+    if R.get("sign") != "none":
+        row[0] += 1
+        text_row(t["sign"], bold=True, size=12)
+        header([t["sl"], t["name"], t["sign"], t["date"]])
+        signers = ([p for p in people if p[0] not in R["ns"]]
+                   if R.get("sign") == "sellers" and R["ns"] else people)
+        for i, (name, _) in enumerate(signers, 1):
+            put(1, i, align="center"); put(2, L(name)); put(3, ""); put(4, "")
+            ws.row_dimensions[row[0]].height = 30
+            row[0] += 1
+    row[0] += 1
+    text_row(t["disclaimer"])
+    ws.page_setup.orientation = "portrait"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+
+
 def flat_rows(R, lang):
     t = T[lang]
     heads = [t["branch"], t["name"], t["rel"], t["frac"], t["pct"]]
@@ -447,23 +658,12 @@ def write_one(data, lang, base, a):
     if a.xlsx:
         try:
             import openpyxl
-            from openpyxl.styles import Font, PatternFill
         except ImportError:
             print("openpyxl is not installed, so no .xlsx (pip install openpyxl); "
                   "the CSV opens in Excel.")
         else:
-            wb = openpyxl.Workbook(); ws = wb.active; ws.title = "ফারায়েজ" if lang == "bn" else "Shares"
-            for r in rows:
-                ws.append(r)
-            for c in ws[1]:
-                c.font = Font(bold=True); c.fill = PatternFill("solid", fgColor="DDE7F5")
-            for col, w in zip("ABCDEFG", (22, 28, 26, 12, 12, 14, 16)):
-                ws.column_dimensions[col].width = w
-            if notes:
-                wn = wb.create_sheet(T[lang]["notes"][:31])
-                for x in notes:
-                    wn.append([x])
-                wn.column_dimensions["A"].width = 120
+            wb = openpyxl.Workbook()
+            fill_xlsx(wb.active, data, R, lang, notes)
             wb.save(base + ".xlsx")
             print("Wrote", base + ".xlsx")
     grand = sum(R["totals"].values(), F(0))

@@ -258,6 +258,19 @@ sh = open(os.path.join(tmp, "sale2.html"), encoding="utf-8").read() if code == 0
 ok("price only, no signature block: one money column and no signature table",
    ">26,69,520<" in sh and "Due from the advance" not in sh and "<h2>Signature</h2>" not in sh,
    text[-200:])
+try:
+    import openpyxl
+except ImportError:
+    openpyxl = None
+if openpyxl:
+    code, text = run("farayez_sheet.py", jf("sale.json", sale), "--lang", "bn", "--sale-total",
+                     "2669520", "--sign", "none", "--xlsx", "--out", os.path.join(tmp, "sale3"))
+    ws = openpyxl.load_workbook(os.path.join(tmp, "sale3.xlsx")).active
+    vals = [c.value for r in ws.iter_rows() for c in r if c.value is not None]
+    ok("Excel sheet is complete: plots or area, shares, sellers' money, assumptions; land and totals are formulas",
+       code == 0 and "বিক্রয়ে অংশগ্রহণকারী" in vals and 593227 in vals
+       and any(str(v).startswith("=SUM(") for v in vals)
+       and any(str(v).startswith("=E") for v in vals) and "স্বাক্ষর" not in vals, text[-200:])
 r = inh.rnd(F(33, 32), 4)
 ok("areas round half-up (1.03125 -> 1.0313)", r == 1.0313, r)
 
