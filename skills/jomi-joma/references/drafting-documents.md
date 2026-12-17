@@ -59,7 +59,7 @@ python3 scripts/farayez_sheet.py family.json --not-selling "Name A,Name B" --rat
 python3 scripts/farayez_sheet.py family.json --not-selling "Name A,Name B" --sale-total 2669520 --advance 800000 --sign sellers
 ```
 
-Money in a sale: when a bayna or deed fixes the price, pass that figure with `--sale-total` (and the advance with `--advance`) so each seller's amount is the agreed total divided by shares in whole taka, adding up exactly. `--rate` multiplies each exact share by the rate instead, which can differ from the deed's total by a few taka because the deed rounds the area. `--sign sellers` keeps heirs who are not selling off the signature block.
+Money in a sale: when a bayna or deed fixes the price, pass that figure with `--sale-total` (and the advance with `--advance`) so each seller's amount is the agreed total divided by shares in whole taka, adding up exactly. `--rate` multiplies each exact share by the rate instead, which can differ from the deed's total by a few taka because the deed rounds the area. `--sign sellers` keeps heirs who are not selling off the signature block. `--sign none` leaves the signature block out when the sheet is only for working out shares and money.
 
 Language of the sheet: everything the script prints (headings, relations, law, calculation notes, digits) follows `--lang`. What the family file supplies prints as written, so for a sheet in both languages add to the family file:
 

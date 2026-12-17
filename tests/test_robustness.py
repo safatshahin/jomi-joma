@@ -252,6 +252,12 @@ sig = sh.split("<h2>Signature</h2>")[-1]
 ok("sale money: columns add up exactly to the price, advance and balance",
    all(x in sh for x in (">26,69,520<", ">8,00,000<", ">18,69,520<", ">5,93,227<")), text[-200:])
 ok("signature block lists sellers only", "S1" in sig and "S5" not in sig and "D2" not in sig)
+code, text = run("farayez_sheet.py", jf("sale.json", sale), "--lang", "en", "--sale-total",
+                 "2669520", "--sign", "none", "--out", os.path.join(tmp, "sale2"))
+sh = open(os.path.join(tmp, "sale2.html"), encoding="utf-8").read() if code == 0 else ""
+ok("price only, no signature block: one money column and no signature table",
+   ">26,69,520<" in sh and "Due from the advance" not in sh and "<h2>Signature</h2>" not in sh,
+   text[-200:])
 r = inh.rnd(F(33, 32), 4)
 ok("areas round half-up (1.03125 -> 1.0313)", r == 1.0313, r)
 

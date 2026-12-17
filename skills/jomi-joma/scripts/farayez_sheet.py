@@ -24,7 +24,8 @@ Family-specific lines go under "notes"; give "notes_bn" and "notes_en" instead
 when both language versions of the sheet are wanted. --lang both writes the
 two sheets in one run. For a sale, --sale-total and --advance (or
 "sale_total" / "sale_advance" under "estate") add each seller's money, and
---sign sellers (or "sign": "sellers") leaves non-sellers off the signature block. Names print as written in the family file; to show them
+--sign sellers (or "sign": "sellers") leaves non-sellers off the signature
+block; --sign none leaves the block out. Names print as written in the family file; to show them
 in the other script add a map, e.g. "names_en": {"রহিম": "Rahim"} (or
 "names_bn"), which is applied to every name, the owner and the place names.
 
@@ -74,6 +75,7 @@ T = {
                a1="মৃত ব্যক্তির ধর্ম ও মাযহাব অনুযায়ী আইন:", a1_other="মৃত ব্যক্তির ধর্ম অনুযায়ী প্রযোজ্য আইন:",
                title_other="উত্তরাধিকারীদের অংশের হিসাব",
                m_total="মোট মূল্যে প্রাপ্য (টাকা)", m_adv="বায়নার টাকায় প্রাপ্য (টাকা)", m_bal="অবশিষ্ট প্রাপ্য (টাকা)",
+               m_note1="বিক্রয়মূল্য {total} টাকা বিক্রেতাদের অংশের অনুপাতে পূর্ণ টাকায় ভাগ করা হয়েছে; ভাঙতি পয়সা সমন্বয় করায় যোগফল হুবহু মিলে।",
                m_note="বিক্রয়মূল্য {total} টাকা এবং বায়না {adv} টাকা বিক্রেতাদের অংশের অনুপাতে পূর্ণ টাকায় ভাগ করা হয়েছে; ভাঙতি পয়সা সমন্বয় করায় যোগফল হুবহু মিলে।", direct_live="জীবিত সরাসরি ওয়ারিশ",
                limited="সীমিত (জীবন) স্বত্ব", excluded="অংশ পান না", a2="মৃত্যুর ক্রম এই তালিকায় যেভাবে দেখানো হয়েছে সেভাবেই ঘটেছে।",
                a3="তালিকার বাইরে আর কোনো ওয়ারিশ (স্বামী/স্ত্রী, পিতা-মাতা, সন্তান) জীবিত ছিলেন না।",
@@ -99,6 +101,7 @@ T = {
                a1_other="Law according to the deceased's religion:",
                title_other="Heirs' shares (succession sheet)",
                m_total="Due from the price (taka)", m_adv="Due from the advance (taka)", m_bal="Due from the balance (taka)",
+               m_note1="The sale price of {total} taka is divided among the sellers in proportion to their shares, in whole taka; fractions of a taka are adjusted so the column adds up exactly.",
                m_note="The sale price of {total} taka and the advance of {adv} taka are divided among the sellers in proportion to their shares, in whole taka; fractions of a taka are adjusted so the columns add up exactly.", direct_live="Direct heirs (living)",
                limited="limited (life) estate", excluded="no share",
                a2="The deaths happened in the order shown in this list.",
@@ -362,9 +365,11 @@ ul{margin:4px 0 4px 18px;padding:0}
         o.append(f"<tr class=g><td></td><td>{t['total']}</td>" +
                  "".join(f"<td class=n>{e(x)}</td>" for x in c) + "</tr></table>")
         if money:
-            o.append("<p class=small>" + e(t["m_note"].format(
-                total=num(sale["total"], 0, lang),
-                adv=num(sale["advance"], 0, lang) if sale["advance"] else "-")) + "</p>")
+            o.append("<p class=small>" + e(
+                t["m_note"].format(total=num(sale["total"], 0, lang),
+                                   adv=num(sale["advance"], 0, lang))
+                if sale["advance"] else
+                t["m_note1"].format(total=num(sale["total"], 0, lang))) + "</p>")
 
     o.append(f"<h2>{e(t['assumptions'])}</h2><ul>")
     o.append(f"<li>{e(t['a1'])} {e(t['lawname'].get(R['law'], R['law']))}</li>")
@@ -377,13 +382,14 @@ ul{margin:4px 0 4px 18px;padding:0}
         o.append(f"<h2>{e(t['notes'])}</h2><ul class=small>" +
                  "".join(f"<li>{e(inh.note_bn(x) if lang == 'bn' else x)}</li>"
                          for x in R["notes"]) + "</ul>")
-    o.append(f"<h2>{e(t['sign'])}</h2><table class=sig><tr><th>{t['sl']}</th><th>{t['name']}</th>"
-             f"<th>{t['sign']}</th><th>{t['date']}</th></tr>")
-    signers = ([p for p in people if p[0] not in R["ns"]]
-               if R.get("sign") == "sellers" and R["ns"] else people)
-    for i, (name, _) in enumerate(signers, 1):
-        o.append(f"<tr><td class=n>{num(i, 0, lang)}</td><td>{e(name)}</td><td></td><td></td></tr>")
-    o.append("</table>")
+    if R.get("sign") != "none":
+        o.append(f"<h2>{e(t['sign'])}</h2><table class=sig><tr><th>{t['sl']}</th><th>{t['name']}</th>"
+                 f"<th>{t['sign']}</th><th>{t['date']}</th></tr>")
+        signers = ([p for p in people if p[0] not in R["ns"]]
+                   if R.get("sign") == "sellers" and R["ns"] else people)
+        for i, (name, _) in enumerate(signers, 1):
+            o.append(f"<tr><td class=n>{num(i, 0, lang)}</td><td>{e(name)}</td><td></td><td></td></tr>")
+        o.append("</table>")
     today = datetime.date.today().strftime("%d/%m/%Y")
     o.append(f"<p class=small>{e(t['prepared'])}: {e(data.get('prepared_by', ''))} &nbsp; "
              f"{e(t['date'])}: {today.translate(BN_DIG) if lang == 'bn' else today}</p>")
@@ -478,8 +484,9 @@ def main():
                     "bayna): adds each seller's money to the sellers' table")
     ap.add_argument("--advance", help="advance (bayna) paid, in whole taka: adds "
                     "each seller's part of the advance and of the balance")
-    ap.add_argument("--sign", choices=["all", "sellers"],
-                    help="who gets a signature line (default all heirs)")
+    ap.add_argument("--sign", choices=["all", "sellers", "none"],
+                    help="who gets a signature line (default all heirs; "
+                    "none leaves the signature block out)")
     ap.add_argument("--xlsx", action="store_true")
     ap.add_argument("--csv", action="store_true")
     a = ap.parse_args()
