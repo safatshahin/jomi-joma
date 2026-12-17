@@ -109,6 +109,13 @@ Fees, tax rates and portal steps change. The skill tells the assistant to confir
 - Chittagong Hill Tracts land follows a separate regime that the skill only flags.
 - Local units (kani, pakhi, non-standard bigha) must be supplied by the user.
 
+## What the scripts run, send and fetch
+
+- The scripts read the files you give them and write output files beside them. They send nothing anywhere.
+- `--pdf` starts a program already installed on the machine (Chrome, Chromium, Edge or Brave in headless mode, or LibreOffice) to print a local HTML file to PDF. Nothing is downloaded or installed.
+- The generated HTML files contain a link to Google Fonts for the Noto Bengali typeface, so opening one in a browser fetches that font. The PDFs do not: they embed the bundled font.
+- The skill asks the assistant to confirm current fees on official Bangladesh government sites and, when a browser is available, to look up public khatian records on dlrms.land.gov.bd. It never logs in, pays or submits anything there.
+
 ## Privacy
 
 Family files, deeds and generated sheets hold names, ID numbers and addresses. Keep them outside this repository; nothing in the skill sends them anywhere.
