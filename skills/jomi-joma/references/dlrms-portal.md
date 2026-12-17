@@ -32,7 +32,7 @@ The search is a row of cascading lists, left to right. Each choice loads the nex
 2. **জেলা**: pick the district.
 3. **উপজেলা/থানা**: pick the upazila.
 4. **খতিয়ানের ধরন**: the surveys available for that upazila appear (for example সি এস, আর এস, এস এ). If a survey is not listed, it is not online for that upazila.
-5. **মৌজা**: a list of "J.L. number - name". Type part of the name in the অনুসন্ধান box to filter. Spellings on the portal can differ from deeds (ফুরসাইল on the portal, ফুরশাইল on a deed); try short fragments and check the J.L. number.
+5. **মৌজা**: a list of "J.L. number - name". Type part of the name in the অনুসন্ধান box to filter. Spellings on the portal can differ from deeds (for example স where a deed writes শ, or ই where a deed writes ঈ); try short fragments and check the J.L. number.
 6. **খতিয়ানের তালিকা**: type the khatian number in the "খতিয়ান নং" box and click **খুজুন**. The result appears as "number - owner name".
 7. **Double-click the result** to open its summary (the fields above), with two buttons: **ঝুড়িতে রাখুন** (add to cart, to order a copy) and **সংশোধন প্রয়োজন** (report that the record needs correction).
 

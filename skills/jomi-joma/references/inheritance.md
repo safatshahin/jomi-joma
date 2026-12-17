@@ -145,7 +145,7 @@ Family file (see `assets/family-example.json`):
 ```json
 {
   "law": "muslim",
-  "estate": {"label": "RS dag 423", "area_decimals": 58, "price_per_decimal": 100000},
+  "estate": {"label": "RS dag 215", "area_decimals": 33, "price_per_decimal": 100000},
   "propositus": "Name of the owner who died",
   "heirs": [
     {"name": "Karim", "relation": "son"},
