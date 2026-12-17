@@ -13,7 +13,7 @@ It explains, checks, calculates and drafts. It does not replace a Bangladeshi ad
 
 ## Install
 
-jomi-joma follows the open [Agent Skills](https://agentskills.io) format, so it works in any assistant that reads skills. It contains no vendor-specific instructions. Pick the app you use.
+jomi-joma follows the open [Agent Skills](https://agentskills.io) format, so it works in any assistant that reads skills. It contains no vendor-specific instructions. Pick the app you use. Everything below installs straight from this GitHub repository; the plugin is not listed in any app's public directory.
 
 ### Claude (web, desktop and mobile apps)
 
@@ -28,6 +28,8 @@ The plugin is attached to your account, so after this it is also available in th
 If your Claude shows **Customize > Skills** with an **Upload a skill** option instead, upload the skill-only zip described under "Skill-only zip" below.
 
 ### Claude Code
+
+The plugin is not in Anthropic's plugin directory, and it does not need to be. This repository is its own marketplace: the first command adds the repository as a source, and the second installs the plugin from it.
 
 ```
 claude plugin marketplace add safatshahin/jomi-joma
@@ -45,6 +47,8 @@ Without the plugin system, copy the `skills/jomi-joma` folder into `~/.claude/sk
 3. Choose **Add > Upload from your computer** and select the zip.
 
 ### Codex
+
+As with Claude Code, the repository is its own marketplace, so no directory listing is needed.
 
 ```
 codex plugin marketplace add safatshahin/jomi-joma
