@@ -1,0 +1,16 @@
+{
+  "name": "jomi-joma-marketplace",
+  "owner": {
+    "name": "A K M Safat Shahin"
+  },
+  "metadata": {
+    "description": "Jomi-Joma: an assistant skill for land and property matters in Bangladesh."
+  },
+  "plugins": [
+    {
+      "name": "jomi-joma",
+      "source": "./",
+      "description": "Bangladesh land and property assistant: deeds, khatians, farayez, mutation, registration, land tax, disputes and Bengali drafts."
+    }
+  ]
+}

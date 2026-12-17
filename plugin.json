@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "jomi-joma",
+  "version": "1.0.0",
+  "description": "Bangladesh land and property assistant: reads deeds and khatians, works out heirs' shares (farayez) and partition, explains mutation, registration, land tax and disputes, and drafts deeds and applications in Bengali for a deed writer to finalise.",
+  "author": {
+    "name": "A K M Safat Shahin",
+    "url": "https://github.com/safatshahin"
+  },
+  "license": "MIT",
+  "keywords": [
+    "bangladesh",
+    "land",
+    "property",
+    "inheritance",
+    "faraid",
+    "bengali",
+    "legal"
+  ],
+  "homepage": "https://github.com/safatshahin/jomi-joma",
+  "repository": "https://github.com/safatshahin/jomi-joma"
+}

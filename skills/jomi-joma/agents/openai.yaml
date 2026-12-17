@@ -1,0 +1,6 @@
+interface:
+  display_name: "Jomi-Joma: Bangladesh land"
+  short_description: "Deeds, khatians, heirs' shares, mutation, registration and Bengali drafts for land in Bangladesh"
+  default_prompt: "Work out the heirs' shares for my family's land in Bangladesh and make a farayez sheet."
+policy:
+  allow_implicit_invocation: true

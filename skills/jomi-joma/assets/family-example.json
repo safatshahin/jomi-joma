@@ -1,0 +1,32 @@
+{
+  "law": "muslim",
+  "estate": {"label": "Example: two plots, 4.82 decimals", "area_decimals": 4.82, "price_per_decimal": 800000},
+  "propositus": "Owner",
+  "heirs": [
+    {"name": "Son A", "relation": "son"},
+    {"name": "Son B", "relation": "son", "status": "died_after", "heirs": [
+      {"name": "B grandson 1", "relation": "son"},
+      {"name": "B grandson 2", "relation": "son"},
+      {"name": "B granddaughter 1", "relation": "daughter"},
+      {"name": "B granddaughter 2", "relation": "daughter"}
+    ]},
+    {"name": "Son C", "relation": "son", "status": "died_after", "heirs": [
+      {"name": "C widow", "relation": "wife"},
+      {"name": "C son", "relation": "son"},
+      {"name": "C daughter", "relation": "daughter"}
+    ]},
+    {"name": "Son D", "relation": "son", "status": "died_after", "heirs": [
+      {"name": "D widow", "relation": "wife"},
+      {"name": "D son", "relation": "son"},
+      {"name": "D daughter", "relation": "daughter"}
+    ]},
+    {"name": "Son E", "relation": "son"},
+    {"name": "Daughter F", "relation": "daughter", "status": "died_after", "heirs": [
+      {"name": "F husband", "relation": "husband"},
+      {"name": "F son 1", "relation": "son"},
+      {"name": "F son 2", "relation": "son"}
+    ]},
+    {"name": "Daughter G", "relation": "daughter"},
+    {"name": "Daughter H", "relation": "daughter"}
+  ]
+}

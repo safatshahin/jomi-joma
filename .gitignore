@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.skill
+*.zip
+# never commit family papers or generated sheets
+private/
+*-farayez*.html
+*-farayez*.xlsx
+*-farayez*.csv
