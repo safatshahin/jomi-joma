@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Land arithmetic for Bangladesh: units, shares, prices, deadlines.
 
 Subcommands

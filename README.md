@@ -53,7 +53,6 @@ skills/jomi-joma/
                               Bengali number words, pre-emption deposit, registration cost
   scripts/render_document.py  filled template -> PDF, HTML and .docx with a draft watermark
   scripts/pdf_out.py          HTML -> PDF through Chrome/Chromium/Edge, WeasyPrint or LibreOffice
-  assets/fonts/               Noto Sans Bengali (SIL Open Font License), embedded in PDFs
   assets/templates/           21 Bengali templates for deeds, notices and applications
   assets/family-example.json  example family file
   agents/openai.yaml          display details for ChatGPT and Codex (ignored elsewhere)
@@ -113,7 +112,7 @@ Fees, tax rates and portal steps change. The skill tells the assistant to confir
 
 - The scripts read the files you give them and write output files beside them. They send nothing anywhere.
 - `--pdf` starts a program already installed on the machine (Chrome, Chromium, Edge or Brave in headless mode, or LibreOffice) to print a local HTML file to PDF. Nothing is downloaded or installed.
-- The generated HTML files contain a link to Google Fonts for the Noto Bengali typeface, so opening one in a browser fetches that font. The PDFs do not: they embed the bundled font.
+- The generated HTML files contain a link to Google Fonts for the Noto Bengali typeface, so opening one in a browser fetches that font. Printing to PDF uses a Bengali font installed on the machine, or that linked font when online; the script warns if the PDF ends up without one.
 - The skill asks the assistant to confirm current fees on official Bangladesh government sites and, when a browser is available, to look up public khatian records on dlrms.land.gov.bd. It never logs in, pays or submits anything there.
 
 ## Privacy
@@ -126,4 +125,4 @@ Corrections from advocates, deed writers and surveyors are especially welcome. P
 
 ## Licence
 
-MIT, copyright A K M Safat Shahin. Free to use, change and share; see `LICENSE`. The bundled Noto Sans Bengali font is under the SIL Open Font License (`skills/jomi-joma/assets/fonts/OFL.txt`).
+MIT, copyright A K M Safat Shahin. Free to use, change and share; see `LICENSE`.

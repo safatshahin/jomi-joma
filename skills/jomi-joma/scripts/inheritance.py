@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Inheritance share calculator for Bangladesh land (exact fractions).
 
 Laws supported

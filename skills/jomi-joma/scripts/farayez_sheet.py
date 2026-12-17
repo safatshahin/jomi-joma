@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Make a printable farayez (ফারায়েজ) sheet from a family file.
 
   farayez_sheet.py family.json                      -> family-farayez.html

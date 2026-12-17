@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Checks for the calculators. Run: python3 tests/test_scripts.py"""
 import json
 import os

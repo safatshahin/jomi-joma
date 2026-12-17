@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Turn one of this skill's HTML files into a PDF with correct Bengali.
 
     pdf_out.py sheet.html            -> sheet.pdf
@@ -9,8 +8,9 @@ Also used by farayez_sheet.py --pdf and render_document.py --pdf.
 Bengali needs a real text-shaping engine, so the PDF is printed by a browser
 engine that is already on the machine: Chrome, Chromium, Edge or Brave in
 headless mode; failing that the WeasyPrint library; failing that LibreOffice.
-The Noto Sans Bengali font bundled in assets/fonts (SIL Open Font License) is
-embedded, so the result does not depend on installed fonts or on the network.
+The page uses a Bengali font installed on the machine (macOS and Windows ship
+one; on Linux install Noto Sans Bengali) or the Noto font linked from Google
+Fonts when online. A warning is printed if the PDF has no Bengali font in it.
 If none of the three is available the function says so and the HTML remains:
 open it in any browser and choose Print > Save as PDF.
 """
@@ -38,28 +38,34 @@ BROWSERS = [
 ]
 
 
-def _font_css():
-    css = []
-    for weight, name in ((400, "NotoSansBengali-Regular.woff2"),
-                         (700, "NotoSansBengali-Bold.woff2")):
-        path = os.path.join(FONTS, name)
-        if os.path.exists(path):
-            with open(path, "rb") as fh:
-                b64 = base64.b64encode(fh.read()).decode("ascii")
-            for family in ("Noto Sans Bengali", "Noto Serif Bengali"):
-                css.append("@font-face{font-family:'%s';font-weight:%d;"
-                           "src:url(data:font/woff2;base64,%s) format('woff2')}"
-                           % (family, weight, b64))
-    return "".join(css)
+BENGALI = re.compile("[\u0980-\u09ff]")
+BENGALI_FONTS = re.compile(
+    rb"Bengali|Bangla|Lohit|Mukti|Kalpurush|SolaimanLipi|Siyam|Nirmala|Vrinda|"
+    rb"Kohinoor|Hind ?Siliguri|FreeSans|FreeSerif|Shonar|Nikosh|AdorshoLipi", re.I)
 
 
 def _prepared(html_text):
-    """Self-contained copy: bundled font embedded, no network needed."""
-    html_text = re.sub(r'<link rel="stylesheet"[^>]*fonts\.googleapis[^>]*>', "", html_text)
-    css = _font_css()
-    if css and "<style>" in html_text:
-        html_text = html_text.replace("<style>", "<style>" + css, 1)
+    """The page as written. Fonts come from the machine, or from the Google
+    Fonts link in the page when the machine is online."""
     return html_text
+
+
+def _font_warning(html_text, pdf_path):
+    """Bengali text printed without a Bengali font shows as empty boxes, and
+    nothing else would reveal that, so look at the fonts the PDF embedded."""
+    if not BENGALI.search(html_text):
+        return None
+    try:
+        with open(pdf_path, "rb") as fh:
+            data = fh.read()
+    except OSError:
+        return None
+    if BENGALI_FONTS.search(data):
+        return None
+    return ("WARNING: the page has Bengali text but no Bengali font seems to be "
+            "embedded in the PDF, so letters may show as boxes. Open the PDF "
+            "and look. If they do, install a Bengali font (Noto Sans Bengali is "
+            "free) or go online so the page can load it, and run this again.")
 
 
 def _find_browser():
@@ -132,6 +138,13 @@ def report(html_path, pdf_path=None):
         got, how = None, str(e)
     if got:
         print(f"Wrote {got}  (PDF via {how})")
+        try:
+            with open(html_path, encoding="utf-8") as fh:
+                warn = _font_warning(fh.read(), got)
+        except OSError:
+            warn = None
+        if warn:
+            print(warn)
     else:
         print(f"No PDF written: {how}. The HTML is complete: open it in any "
               "browser and choose Print > Save as PDF.")

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Turn a filled draft (simple Markdown, Bengali or English) into a
 print-ready HTML file, and a .docx too when python-docx is installed.
 
