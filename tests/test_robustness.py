@@ -313,7 +313,7 @@ sh = open(os.path.join(tmp, "ded3.html"), encoding="utf-8").read() if code == 0 
 ok("each expense in its own column, every column adding up exactly",
    all(x in sh for x in ("Costs (taka)", "Registry (taka)", "Reserve (taka)", ">2,25,000<",
                          ">1,65,000<", ">3,50,000<", ">19,29,520<", ">50,000<", ">4,28,782<"))
-   and "A4 landscape" in sh, text[-200:])
+   and "A4 portrait" in sh, text[-200:])
 r = inh.rnd(F(33, 32), 4)
 ok("areas round half-up (1.03125 -> 1.0313)", r == 1.0313, r)
 
