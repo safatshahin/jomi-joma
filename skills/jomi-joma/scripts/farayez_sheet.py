@@ -27,7 +27,9 @@ two sheets in one run. For a sale, --sale-total and --advance (or
 block; --sign none leaves the block out. --by-plot (or "by_plot": true) adds a
 land column for every dag, so each heir's share of each plot is shown.
 --deduct "Broker's commission=60000" (repeatable, or "sale_deductions" under
-"estate") takes expenses out of the sale total before it is divided. Names print as written in the family file; to show them
+"estate") takes expenses out of the sale total before it is divided, and
+--deduct-columns (or "sale_deduction_columns": true) gives each expense its
+own column. A wide sheet prints in landscape. Names print as written in the family file; to show them
 in the other script add a map, e.g. "names_en": {"রহিম": "Rahim"} (or
 "names_bn"), which is applied to every name, the owner and the place names.
 
@@ -167,7 +169,7 @@ def rel_label(rel, lang):
 
 
 def build(data, lang, rate=None, not_selling=None, sale_total=None, advance=None, sign=None,
-          by_plot=None, deductions=None):
+          by_plot=None, deductions=None, split_deductions=None):
     inh.check_family(data)
     est = data.get("estate") or {}
     if not isinstance(est, dict):
@@ -216,7 +218,7 @@ def build(data, lang, rate=None, not_selling=None, sale_total=None, advance=None
                 branches=[b for b in branches if b["amount"] > 0],
                 excluded=[b for b in branches if b["amount"] == 0],
                 notes=list(dict.fromkeys(notes)), ns=ns,
-                sale=sale_of(est, sale_total, advance, deductions),
+                sale=sale_of(est, sale_total, advance, deductions, split_deductions),
                 by_plot=plot_split(data, plots, lang, by_plot),
                 sign=sign or data.get("sign", "all"))
 
@@ -236,7 +238,7 @@ def plot_split(data, plots, lang, by_plot):
     return out
 
 
-def sale_of(est, sale_total, advance, deductions=None):
+def sale_of(est, sale_total, advance, deductions=None, split=None):
     total = sale_total if sale_total is not None else est.get("sale_total")
     if total is None:
         return None
@@ -264,7 +266,8 @@ def sale_of(est, sale_total, advance, deductions=None):
         ded.append((label.strip(), amount))
     if sum((a for _, a in ded), F(0)) > total:
         raise inh.InputError("The deductions add up to more than the sale total.")
-    return {"total": total, "advance": adv, "deductions": ded}
+    return {"total": total, "advance": adv, "deductions": ded,
+            "split": bool(split if split is not None else est.get("sale_deduction_columns"))}
 
 
 def money_columns(sale, weights, t):
@@ -272,6 +275,16 @@ def money_columns(sale, weights, t):
     With deductions: gross, share of the deductions, net. Otherwise: total, and
     the advance and balance when an advance was given."""
     tot = split_money(sale["total"], weights)
+    if sale["deductions"] and sale.get("split"):
+        # one column for every deduction, each divided by share on its own
+        cuts = [split_money(a, weights) for _, a in sale["deductions"]]
+        rows = []
+        for i in range(len(weights)):
+            mine = [c[i] for c in cuts]
+            rows.append([tot[i]] + mine + [tot[i] - sum(mine)])
+        unit = "টাকা" if t["m_net"].endswith("(টাকা)") else "taka"
+        return rows, ([t["m_total"]] + [f"{lab} ({unit})" for lab, _ in sale["deductions"]]
+                      + [t["m_net"]])
     if sale["deductions"]:
         cut = split_money(sum(a for _, a in sale["deductions"]), weights)
         return ([[tot[i], cut[i], tot[i] - cut[i]] for i in range(len(weights))],
@@ -279,6 +292,16 @@ def money_columns(sale, weights, t):
     adv = split_money(sale["advance"], weights) if sale["advance"] else None
     return ([[tot[i]] + ([adv[i], tot[i] - adv[i]] if adv else []) for i in range(len(weights))],
             [t["m_total"]] + ([t["m_adv"], t["m_bal"]] if adv else []))
+
+
+def wide_sheet(R, nheads):
+    """True when the sellers' table has too many columns for a portrait page."""
+    sale = R.get("sale")
+    if not sale:
+        return nheads > 9
+    extra = (len(sale["deductions"]) + 2 if sale["deductions"] and sale.get("split")
+             else 3 if sale["deductions"] else 3 if sale["advance"] else 1)
+    return nheads - 1 + extra > 10
 
 
 def money_note(sale, t, lang):
@@ -324,7 +347,7 @@ def make_html(data, R, lang):
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
          'family=Noto+Sans+Bengali:wght@400;700&display=swap">'
          % (lang, e(t["title"])), """<style>
-@page{size:A4;margin:14mm}
+@page{size:A4 %(orient)s;margin:12mm}
 body{font-family:'Noto Sans Bengali','SolaimanLipi','Kalpurush','Nirmala UI',Vrinda,sans-serif;font-size:11.5pt;color:#111;max-width:900px;margin:20px auto;padding:0 12px}
 h1{text-align:center;font-size:18pt;margin:4px 0 10px}
 h2{font-size:13pt;margin:18px 0 6px}
@@ -471,7 +494,7 @@ ul{margin:4px 0 4px 18px;padding:0}
     o.append(f"<p class=small>{e(t['prepared'])}: {e(data.get('prepared_by', ''))} &nbsp; "
              f"{e(t['date'])}: {today.translate(BN_DIG) if lang == 'bn' else today}</p>")
     o.append(f"<p class=small>{e(t['disclaimer'])}</p></body></html>")
-    return "\n".join(o)
+    return "\n".join(o).replace("%(orient)s", "landscape" if wide_sheet(R, len(heads)) else "portrait")
 
 
 # South Asian grouping (26,69,520) as an Excel number format
@@ -667,8 +690,10 @@ def fill_xlsx(ws, data, R, lang, notes):
             ws.merge_cells(start_row=row[0], start_column=2, end_row=row[0], end_column=3)
             share_cells(amt)
             for j, v in enumerate(money[i - 1] if money else []):
-                if sale["deductions"] and j == 2:      # net = gross - deduction
-                    v = f"={LET[ncol]}{row[0]}-{LET[ncol + 1]}{row[0]}"
+                last = len(money[i - 1]) - 1
+                if sale["deductions"] and j == last:   # net = gross - deductions
+                    v = (f"={LET[ncol]}{row[0]}-SUM({LET[ncol + 1]}{row[0]}:"
+                         f"{LET[ncol + last - 1]}{row[0]})")
                 put(ncol + 1 + j, v, fmt=TAKA_FMT)
             row[0] += 1
         last = row[0] - 1
@@ -710,7 +735,7 @@ def fill_xlsx(ws, data, R, lang, notes):
             row[0] += 1
     row[0] += 1
     text_row(t["disclaimer"])
-    ws.page_setup.orientation = "portrait"
+    ws.page_setup.orientation = "landscape" if wide_sheet(R, ncol) else "portrait"
     ws.page_setup.paperSize = ws.PAPERSIZE_A4
     ws.page_setup.fitToWidth = 1
     ws.page_setup.fitToHeight = 0
@@ -746,7 +771,7 @@ def write_one(data, lang, base, a):
         R = build(data, lang, a.rate,
                   [x.strip() for x in a.not_selling.split(",")] if a.not_selling else None,
                   a.sale_total, a.advance, a.sign, True if a.by_plot else None,
-                  a.deduct or None)
+                  a.deduct or None, True if a.deduct_columns else None)
     except inh.InputError as e:
         sys.exit(f"Input problem: {e}")
     unknown = R["ns"] - set(R["totals"])
@@ -803,6 +828,8 @@ def main():
     ap.add_argument("--deduct", action="append", metavar="LABEL=AMOUNT",
                     help="an expense to take out of the sale total before dividing "
                     "(repeatable); each seller bears it in proportion to their share")
+    ap.add_argument("--deduct-columns", action="store_true",
+                    help="give every deduction its own column in the sellers' table")
     ap.add_argument("--by-plot", action="store_true",
                     help="show each heir's land dag by dag (one column per plot) "
                     "as well as the total")
