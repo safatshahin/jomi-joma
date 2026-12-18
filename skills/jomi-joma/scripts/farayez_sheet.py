@@ -491,8 +491,9 @@ ul{margin:4px 0 4px 18px;padding:0}
             o.append(f"<tr><td class=n>{num(i, 0, lang)}</td><td>{e(name)}</td><td></td><td></td></tr>")
         o.append("</table>")
     today = datetime.date.today().strftime("%d/%m/%Y")
-    o.append(f"<p class=small>{e(t['prepared'])}: {e(data.get('prepared_by', ''))} &nbsp; "
-             f"{e(t['date'])}: {today.translate(BN_DIG) if lang == 'bn' else today}</p>")
+    if data.get("prepared_by"):    # no empty "prepared by" line on the sheet
+        o.append(f"<p class=small>{e(t['prepared'])}: {e(data['prepared_by'])} &nbsp; "
+                 f"{e(t['date'])}: {today.translate(BN_DIG) if lang == 'bn' else today}</p>")
     o.append(f"<p class=small>{e(t['disclaimer'])}</p></body></html>")
     return "\n".join(o).replace("%(orient)s", "landscape" if wide_sheet(R, len(heads)) else "portrait")
 
